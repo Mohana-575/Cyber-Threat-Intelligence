@@ -1,3 +1,4 @@
+import os
 from flask import Flask,url_for,redirect,render_template,request,session
 import mysql.connector
 import pandas as pd
@@ -29,15 +30,14 @@ def executionquery(query,values):
 
 
 mydb = mysql.connector.connect(
-    host="localhost",
-    user="root",
-    password="",
-    port="3306",
-    database='networks1'
+    host=os.getenv("DB_HOST", "localhost"),
+    user=os.getenv("DB_USER", "root"),
+    password=os.getenv("DB_PASSWORD", ""),
+    port=int(os.getenv("DB_PORT", "3306")),
+    database=os.getenv("DB_NAME", "networks1")
 )
 
 mycursor = mydb.cursor()
-
 def executionquery(query,values):
     mycursor.execute(query,values)
     mydb.commit()
