@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- basic -->
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <!-- mobile metas -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="initial-scale=1, maximum-scale=1">
+    <title>IOT</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        /* ---------- Prediction result panel (XAI / risk / recommendations) ---------- */
+        .ids-wrap { max-width: 1100px; margin: 0 auto 25px auto; }
+        .ids-card { background: rgba(255, 255, 255, 0.96); color: #222; border-radius: 10px;
+                    padding: 18px 22px; margin-bottom: 18px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+        .ids-card h3 { font-size: 20px; font-weight: bold; margin: 0 0 12px 0; color: #0b3c5d;
+                       border-bottom: 2px solid #00d9ff; padding-bottom: 6px; }
+        .ids-result { font-size: 22px; font-weight: bold; color: #ffffff; background-color: rgb(243, 176, 51);
+                      padding: 10px 16px; border-radius: 8px; text-align: center; margin-bottom: 14px; }
+        .ids-badge { display: inline-block; padding: 4px 14px; border-radius: 16px; color: #fff; font-weight: bold; }
+        .ids-grid { display: flex; flex-wrap: wrap; gap: 18px; }
+        .ids-grid > .ids-card { flex: 1 1 45%; }
+        .ids-meta p { margin: 6px 0; font-size: 16px; }
+        .ids-score-bar { height: 14px; background: #e0e0e0; border-radius: 7px; overflow: hidden; margin: 6px 0 10px 0; }
+        .ids-score-fill { height: 100%; }
+        .ids-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+        .ids-table th, .ids-table td { border: 1px solid #ddd; padding: 6px 9px; text-align: left; }
+        .ids-table th { background: #0b3c5d; color: #fff; }
+        .ids-table tr:nth-child(even) td { background: #f6f9fb; }
+        .ids-rec li { margin-bottom: 7px; font-size: 16px; }
+        .pos { color: #d62728; font-weight: bold; }
+        .neg { color: #1f77b4; font-weight: bold; }
+        .ids-email { color: #2e7d32; font-weight: bold; }
+        .ids-email-fail { color: #b00020; font-weight: bold; background: #fdecea;
+                          padding: 8px 12px; border-radius: 6px; }
+        .ids-error { background: #fdecea; color: #b00020; padding: 12px 16px; border-radius: 8px;
+                     font-weight: bold; margin-bottom: 18px; text-align: center; }
+        .ids-shap-img { max-width: 100%; display: block; margin: 0 auto 12px auto; border-radius: 6px; }
+        .ids-note { font-size: 14px; color: #555; }
+    </style>
+</head>
+
+<body class="main-layout">
+
+    <header>
+        <!-- Header code here -->
+    </header>
+
+    <section class="banner_main">
+        <div style="background-image:url(/static/images/banner.jpg); padding-top: 100px;">
+            <div class="booking1 p-5">
+                <h2 style="text-align: center; margin-bottom: 10px; color: #cfdeec;margin-top: -40px; ">Prediction</h2>
+
+                <div class="ids-wrap">
+
+                    {% if error %}
+                    <div class="ids-error">{{ error }}</div>
+                    {% endif %}
+
+                    {% if result %}
+                    <!-- 1. Prediction + risk-based priority -->
+                    <div class="ids-card">
+                        <h3>Detected Attack</h3>
+                        <div class="ids-result">{{ result }}</div>
+                        {% if risk %}
+                        <div class="ids-meta">
+                            <p>Alert Priority:
+                                <span class="ids-badge" style="background: {{ risk.color }};">{{ risk.priority }}</span>
+                            </p>
+                            <p>Risk Score: <b>{{ risk.score }} / 10</b></p>
+                            <div class="ids-score-bar">
+                                <div class="ids-score-fill" style="width: {{ risk.score * 10 }}%; background: {{ risk.color }};"></div>
+                            </div>
+                            <p>Attack Severity: <b>{{ risk.base_severity }}</b> &times; Model Confidence: <b>{{ risk.confidence_pct }}%</b></p>
+                            <p>Required Response: <b>{{ risk.sla }}</b></p>
+                            {% if email_message %}
+                            {% if email_sent %}
+                            <p class="ids-email">&#9993; {{ email_message }}</p>
+                            {% else %}
+                            <p class="ids-email-fail">&#9888; {{ email_message }}</p>
+                            {% endif %}
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="ids-grid">
+                        <!-- 2. Static recommendations -->
+                        {% if recommendations %}
+                        <div class="ids-card">
+                            <h3>Recommended Actions</h3>
+                            <ol class="ids-rec">
+                                {% for r in recommendations %}
+                                <li>{{ r }}</li>
+                                {% endfor %}
+                            </ol>
+                        </div>
+                        {% endif %}
+
+                        <!-- Class probabilities -->
+                        {% if probabilities %}
+                        <div class="ids-card">
+                            <h3>Class Probabilities</h3>
+                            <table class="ids-table">
+                                <tr><th>Attack Class</th><th>Probability (%)</th></tr>
+                                {% for p in probabilities %}
+                                <tr><td>{{ p.label }}</td><td>{{ p.pct }}</td></tr>
+                                {% endfor %}
+                            </table>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- 3. Explainable AI (SHAP) -->
+                    {% if contributions %}
+                    <div class="ids-card">
+                        <h3>Why the Model Made This Prediction (SHAP Explainable AI)</h3>
+                        {% if shap_plot %}
+                        <img class="ids-shap-img" src="data:image/png;base64,{{ shap_plot }}" alt="SHAP explanation">
+                        {% endif %}
+                        <p class="ids-note"><span class="pos">Red</span> features push the prediction
+                            <b>towards</b> this attack class; <span class="neg">blue</span> features push it <b>away</b>.</p>
+                        <table class="ids-table">
+                            <tr><th>Feature</th><th>Input Value</th><th>SHAP Value</th><th>Effect</th></tr>
+                            {% for c in contributions %}
+                            <tr>
+                                <td>{{ c.feature }}</td>
+                                <td>{{ c.value }}</td>
+                                <td class="{{ 'pos' if c.shap > 0 else 'neg' }}">{{ c.shap }}</td>
+                                <td>{{ c.direction }} likelihood</td>
+                            </tr>
+                            {% endfor %}
+                        </table>
+                    </div>
+                    {% endif %}
+                    {% endif %}
+
+                </div>
+                <br>
+                <br>
+                <form action="{{url_for('prediction')}}" method="post" onsubmit="return validateForm()"
+                    style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px;">
+
+                    <!-- New fields -->
+                    <div style="flex: 1 1 30%; margin-bottom: 3px;">
+                        <label for="ip_dst_host" style="color: #ffffff;">Internet Protocol Destination Host (ip_dst_host):</label>
+                        <select id="ip_dst_host" name="ip_dst_host"
+                            style="width: 100%; height: 40px; padding: 8px; font-size: 16px; border: 1px solid #ced4da; border-radius: 5px;"
+                            required>
+                            <option value="" disabled selected>Choose port</option>
+                            <option value="0">Others</option>
+                            <option value="1">13.107.5.93</option>
+                            <option value="2">140.82.113.22</option>
+                            <option value="3">20.189.173.1</option>
+                            <option value="4">20.189.173.7</option>
+                            <option value="5">20.42.65.85</option>
+                            <option value="6">20.42.65.91</option>
+                            <option value="7">20.44.10.122</option>
+                            <option value="8">40.79.173.41</option>
+                            <option value="9">52.123.128.14</option>
+                            <option value="10">52.123.129.14</option>
+                            <option value="11">54.38.144.155</option>
+                            <option value="12">54.38.148.77</option>
+                        </select>
+                    </div>
+
+                    <div style="flex: 1 1 30%; margin-bottom: 3px;">
+                        <label for="http_content_length" style=" color: #ffffff;">HTTP Content Length (0-893):</label>
+                        <input type="number" id="http_content_length" name="http_content_length" step="any"
+                            style="width: 100%; height: 40px; padding: 8px; font-size: 16px; border: 1px solid #ced4da; border-radius: 5px;"
+                            required>
+                    </div>
+
+                    <div style="flex: 1 1 30%; margin-bottom: 3px;">
+                        <label for="tcp_ack" style=" color: #ffffff;">TCP Acknowledgment Number (0-25981069):</label>
+                        <input type="number" id="tcp_ack" name="tcp_ack" step="any"
+                            style="width: 100%; height: 40px; padding: 8px; font-size: 16px; border: 1px solid #ced4da; border-radius: 5px;"
+                            required>
+                    </div>
+
+                    <div style="flex: 1 1 30%; margin-bottom: 3px;">
+                        <label for="tcp_ack_raw" style=" color: #ffffff;">TCP Raw Acknowledgment Number (0-4294434600):</label>
+                        <input type="number" id="tcp_ack_raw" name="tcp_ack_raw" step="any"
+                            style="width: 100%; height: 40px; padding: 8px; font-size: 16px; border: 1px solid #ced4da; border-radius: 5px;"
+                            required>
+                    </div>
+
+                    <div style="flex: 1 1 30%; margin-bottom: 3px;">
+                        <label for="tcp_dstport" style=" color: #ffffff;">TCP Destination Port (80-60148):</label>
+                        <input type="number" id="tcp_dstport" name="tcp_dstport" step="any"
+                            style="width: 100%; height: 40px; padding: 8px; font-size: 16px; border: 1px solid #ced4da; border-radius: 5px;"
+                            required>
+                    </div>
+
+                    <div style="flex: 1 1 30%; margin-bottom: 3px;">
+                        <label for="tcp_flags" style=" color: #ffffff;">Transmission Control Protocol Flags (0-7):</label>
+                        <input type="text" id="tcp_flags" name="tcp_flags"
+                            style="width: 100%; height: 40px; padding: 8px; font-size: 16px; border: 1px solid #ced4da; border-radius: 5px;"
+                            required>
+                    </div>
+
+                    <div style="flex: 1 1 30%; margin-bottom: 3px;">
+                        <label for="tcp_len" style=" color: #ffffff;">Transmission Control Protocol Length (0-1300):</label>
+                        <input type="number" id="tcp_len" name="tcp_len" step="any"
+                            style="width: 100%; height: 40px; padding: 8px; font-size: 16px; border: 1px solid #ced4da; border-radius: 5px;"
+                            required>
+                    </div>
+
+                    <div style="flex: 1 1 30%; margin-bottom: 3px;">
+                        <label for="tcp_options" style=" color: #ffffff;">Transmission Control Protocol Options (0-163):</label>
+                        <input type="text" id="tcp_options" name="tcp_options"
+                            style="width: 100%; height: 40px; padding: 8px; font-size: 16px; border: 1px solid #ced4da; border-radius: 5px;"
+                            required>
+                    </div>
+
+                    <div style="flex: 1 1 30%; margin-bottom: 3px;">
+                        <label for="tcp_payload" style=" color: #ffffff;">Transmission Control Protocol Payload (0-25593):</label>
+                        <input type="text" id="tcp_payload" name="tcp_payload"
+                            style="width: 100%; height: 40px; padding: 8px; font-size: 16px; border: 1px solid #ced4da; border-radius: 5px;"
+                            required>
+                    </div>
+
+                    <div style="flex: 1 1 30%; margin-bottom: 3px;">
+                        <label for="tcp_seq" style=" color: #ffffff;">Transmission Control Protocol Sequence Number (0-25987569):</label>
+                        <input type="number" id="tcp_seq" name="tcp_seq" step="any"
+                            style="width: 100%; height: 40px; padding: 8px; font-size: 16px; border: 1px solid #ced4da; border-radius: 5px;"
+                            required>
+                    </div>
+
+                    <div style="flex: 1 1 30%; margin-bottom: 3px;">
+                        <label for="tcp_srcport" style=" color: #ffffff;">Transmission Control Protocol Source Port (80-60158):</label>
+                        <input type="number" id="tcp_srcport" name="tcp_srcport" step="any"
+                            style="width: 100%; height: 40px; padding: 8px; font-size: 16px; border: 1px solid #ced4da; border-radius: 5px;"
+                            required>
+                    </div>
+
+                    <div style="flex: 1 1 30%; margin-bottom: 3px;">
+                        <label for="dns_retransmit" style=" color: #ffffff;">Domain Name System Retransmit Request Incoming (dns_retransmit):</label>
+                        <input type="number" id="dns_retransmit" name="dns_retransmit" step="any"
+                            style="width: 100%; height: 40px; padding: 8px; font-size: 16px; border: 1px solid #ced4da; border-radius: 5px;"
+                            required>
+                    </div>
+
+                    <div style="flex: 1 1 30%; margin-bottom: 3px;">
+                        <label for="mqtt_ver" style=" color: #ffffff;">Message Queuing Telemetry Transport Version (mqtt_ver):</label>
+                        <select id="mqtt_ver" name="mqtt_ver"
+                            style="width: 100%; height: 40px; padding: 8px; font-size: 16px; border: 1px solid #ced4da; border-radius: 5px;"
+                            required>
+                            <option value="" disabled selected>Select MQTT Version</option>
+                            <option value="0">3.1</option>
+                            <option value="0">3.1.1</option>
+                            <option value="0">5.0</option>
+                        </select>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div style="width: 100%; text-align: center; margin-top: 0px;">
+                        <button type="submit"
+                            style="width: 100%; padding: 8px; font-size: 16px; color: rgb(0, 0, 0);font-weight: bolder; background-color: #00d9ffdc; border: none; border-radius: 10px; cursor: pointer;">Predict</button>
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+
+    </section>
+
+    <script>
+        // Function to check if a number is within the defined range
+        function validateInput(id, minValue, maxValue) {
+            let inputElement = document.getElementById(id);
+            let value = parseFloat(inputElement.value);
+            if (value < minValue || value > maxValue) {
+                alert(`Please select a valid value for ${id}. The value must be between ${minValue} and ${maxValue}.`);
+                return false;
+            }
+            return true;
+        }
+
+        // Function to run validation before form submission
+        function validateForm() {
+            let valid = true;
+
+            // Define min and max values for each field
+            const validationRanges = {
+                'ip_dst_host': { min: 0, max: 12 },
+                'http_content_length': { min: 0, max: 893 },
+                'tcp_ack': { min: 0, max: 25981069 },
+                'tcp_ack_raw': { min: 0, max: 4294434600 },
+                'tcp_dstport': { min: 80, max: 60148 },
+                'tcp_flags': { min: 0, max: 7 },
+                'tcp_len': { min: 0, max: 1300 },
+                'tcp_options': { min: 0, max: 163 },
+                'tcp_payload': { min: 0, max: 25593 },
+                'tcp_seq': { min: 0, max: 25987569 },
+                'tcp_srcport': { min: 80, max: 60158 },
+                'dns_retransmit': { min: 0, max: 0 },
+                'mqtt_ver': { min: 0, max: 1 }
+            };
+
+            // Validate each input field
+            for (let fieldId in validationRanges) {
+                let range = validationRanges[fieldId];
+                if (!validateInput(fieldId, range.min, range.max)) {
+                    valid = false;
+                }
+            }
+
+            return valid; // Only submit if all validations pass
+        }
+    </script>
+
+</body>
+
+</html>

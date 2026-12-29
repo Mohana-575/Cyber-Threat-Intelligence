@@ -1,0 +1,27 @@
+{% extends 'index.html' %}
+
+{% block content %}
+<div class="team">
+   <div class="container">
+      <div class="row d_flex">
+         <div class="col-md-5">
+            <div class="team_img">
+               <figure><img src="/static/images/img2.jpg" alt="#" /></figure>
+            </div>
+         </div>
+         <div class="col-md-6 offset-md-1">
+            <div class="titlepage" style="color: aliceblue;">
+               <h3>smartsentry cyber threat intelligence in iot</h3>
+               <p style="text-align: justify;margin-top: 10px;">The Industrial Internet of Things (IIoT) is transforming industries by connecting devices 
+                  and systems, enhancing operational efficiency and data-driven decision-making. However, 
+                  this interconnectedness also exposes IIoT environments to various cyber threats that can 
+                  compromise critical infrastructure and operational integrity. As cyberattacks become more 
+                  sophisticated, traditional security measures are often insufficient to protect IIoT systems. 
+            </p>
+   
+               <a class="read_more" href="{{url_for('about')}}"> Read More</a>
+            </div>
+         </div>
+      </div>
+   </div>
+{% endblock %}

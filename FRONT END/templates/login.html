@@ -1,0 +1,42 @@
+{% extends 'index.html' %}
+
+{% block content %}
+<body style="background-color: rgba(0, 205, 241, 0.486);">
+<div class="contact2">
+   <div class="container">
+      <div class="row">
+         <div class="col-md-12">
+            <div class="titlepage">
+               <h2 style="margin-bottom: -40px;">Login Here</h2>
+            </div>
+         </div>
+      </div>
+      <div class="row">
+         <div class="col-md-6">
+            <form id="request" class="main_form2" action="{{url_for('login')}}" method="post">
+               <div class="row">
+                  <div class="col-md-12 ">
+                     <input class="contactus" placeholder="Name" type="text" name="name" pattern="[A-Za-z\s]+" title="Please enter a valid name (letters and spaces only)">
+                  </div>
+                  <div class="col-md-12">
+                     <input class="contactus" placeholder="Email" type="text" name="email" pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$" title="Please enter a valid email address">
+                  </div>
+                  <div class="col-md-12">
+                     <input class="contactus" placeholder="Enter Password" type="password" name="password" title="Password must be at least 8 characters long and contain both letters and numbers" required>
+                  </div>
+                  <div class="col-md-12">
+                     <button class="send_btn" type="submit">Login</button>
+                  </div>
+               </div>
+            </form>
+         </div>
+         <div class="col-md-6">
+            <div class="map">
+               <!-- <figure><img src="/static/images/img2.jpg" alt="#" /></figure> -->
+            </div>
+         </div>
+      </div>
+   </div>
+</div>
+</body>
+{% endblock %}
