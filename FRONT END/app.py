@@ -34,11 +34,17 @@ mydb = mysql.connector.connect(
     user=os.getenv("DB_USER", "root"),
     password=os.getenv("DB_PASSWORD", ""),
     port=int(os.getenv("DB_PORT", "3306")),
-    database=os.getenv("DB_NAME", "networks1")
+    database=os.getenv("DB_NAME", "networks1"),
+    ssl_ca=os.path.join(
+        os.path.dirname(__file__),
+        "certs",
+        "isrgrootx1.pem"
+    ),
+    ssl_verify_cert=True,
+    ssl_verify_identity=True
 )
 
-mycursor = mydb.cursor()
-def executionquery(query,values):
+mycursor = mydb.cursor()def executionquery(query,values):
     mycursor.execute(query,values)
     mydb.commit()
     return
