@@ -44,7 +44,8 @@ mydb = mysql.connector.connect(
     ssl_verify_identity=True
 )
 
-mycursor = mydb.cursor()def executionquery(query,values):
+mycursor = mydb.cursor()
+def executionquery(query,values):
     mycursor.execute(query,values)
     mydb.commit()
     return
